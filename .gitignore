@@ -1,0 +1,10 @@
+backend/target/
+backend/uploads/
+backend/.idea/
+backend/*.iml
+*.class
+*.jar.original
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

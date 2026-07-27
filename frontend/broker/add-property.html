@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Property - Vivar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="http://localhost:8080/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <div class="container py-4">
+        <div class="detail-section">
+            <h4><i class="bi bi-plus-circle"></i> Add New Property</h4>
+            <div id="alert-box"></div>
+
+            <form id="propertyForm">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label fw-bold">Property Title *</label>
+                        <input type="text" class="form-control" id="title" placeholder="e.g. 2BHK Flat in Andheri West" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Property Type *</label>
+                        <select class="form-select" id="propertyType" required>
+                            <option value="">Select Type</option>
+                            <option value="flat">Flat</option>
+                            <option value="plot">Plot</option>
+                            <option value="land">Land</option>
+                            <option value="house">House</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Listing Purpose *</label>
+                        <select class="form-select" id="listingType" required>
+                            <option value="purchase">For Sale</option>
+                            <option value="rent">For Rent</option>
+                            <option value="lease">For Lease</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Size (sq ft)</label>
+                        <input type="number" class="form-control" id="sizeSqft" placeholder="e.g. 1200">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Facing</label>
+                        <select class="form-select" id="facing">
+                            <option value="">Select Facing</option>
+                            <option value="North">North</option>
+                            <option value="South">South</option>
+                            <option value="East">East</option>
+                            <option value="West">West</option>
+                            <option value="North-East">North-East</option>
+                            <option value="North-West">North-West</option>
+                            <option value="South-East">South-East</option>
+                            <option value="South-West">South-West</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Price (₹) *</label>
+                        <input type="number" class="form-control" id="price" placeholder="e.g. 5000000" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Bedrooms</label>
+                        <input type="number" class="form-control" id="bedrooms" placeholder="e.g. 2" min="0">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Bathrooms</label>
+                        <input type="number" class="form-control" id="bathrooms" placeholder="e.g. 2" min="0">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Location *</label>
+                        <input type="text" class="form-control" id="location" placeholder="e.g. Andheri West, Mumbai" required>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Description</label>
+                        <textarea class="form-control" id="description" rows="4" placeholder="Describe your property - amenities, nearby landmarks, etc."></textarea>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Property Photos</label>
+                        <div class="file-upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                            <i class="bi bi-cloud-arrow-up"></i>
+                            <p class="fw-bold">Click or drag photos here to upload</p>
+                            <small>JPG, PNG up to 5MB each</small>
+                        </div>
+                        <input type="file" id="fileInput" multiple accept="image/*" style="display:none;" onchange="handleFileSelect(event)">
+                        <div class="uploaded-images" id="uploadedImages"></div>
+                    </div>
+
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                            <i class="bi bi-check-circle"></i> Add Property
+                        </button>
+                        <a href="http://localhost:8080/broker/dashboard.html" class="btn btn-outline-secondary btn-lg ms-2">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="http://localhost:8080/js/api.js"></script>
+    <script src="http://localhost:8080/js/navbar.js"></script>
+    <script>
+        if (!isLoggedIn() || getUserRole() !== 'broker') {
+            window.location.href = 'http://localhost:8080/login.html';
+        }
+
+        let uploadedPhotoUrls = [];
+
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; dropZone.style.background = '#fff5f5'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#ccc'; dropZone.style.background = '#fafafa'; });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#ccc';
+            dropZone.style.background = '#fafafa';
+            handleFiles(e.dataTransfer.files);
+        });
+
+        function handleFileSelect(event) {
+            handleFiles(event.target.files);
+        }
+
+        async function handleFiles(files) {
+            const container = document.getElementById('uploadedImages');
+            const alertBox = document.getElementById('alert-box');
+
+            for (const file of files) {
+                if (!file.type.startsWith('image/')) continue;
+                if (file.size > 5 * 1024 * 1024) {
+                    alertBox.innerHTML = '<div class="alert" style="background:#fff3e0;color:#e65100;border-radius:10px;">File too large: ' + file.name + '</div>';
+                    continue;
+                }
+
+                const loadingId = 'loading-' + Date.now();
+                container.innerHTML += `<div class="img-wrapper" id="${loadingId}"><div class="spinner-border spinner-border-sm" style="color:var(--accent);"></div></div>`;
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const token = getToken();
+                    const response = await fetch('/api/upload', {
+                        method: 'POST',
+                        headers: { 'Authorization': 'Bearer ' + token },
+                        body: formData
+                    });
+                    const result = await response.json();
+
+                    const loadingEl = document.getElementById(loadingId);
+                    if (loadingEl) loadingEl.remove();
+
+                    if (result.success) {
+                        uploadedPhotoUrls.push(result.data);
+                        renderUploadedImages();
+                    } else {
+                        alertBox.innerHTML = `<div class="alert" style="background:#ffebee;color:#c62828;border-radius:10px;">Failed: ${result.message}</div>`;
+                    }
+                } catch (err) {
+                    const loadingEl = document.getElementById(loadingId);
+                    if (loadingEl) loadingEl.remove();
+                    alertBox.innerHTML = `<div class="alert" style="background:#ffebee;color:#c62828;border-radius:10px;">Upload failed: ${err.message}</div>`;
+                }
+            }
+        }
+
+        function renderUploadedImages() {
+            const container = document.getElementById('uploadedImages');
+            container.innerHTML = uploadedPhotoUrls.map((url, i) => `
+                <div class="img-wrapper">
+                    <img src="${url}" class="img-thumb" alt="Upload ${i+1}">
+                    <button type="button" class="remove-btn" onclick="removeImage(${i})"><i class="bi bi-x"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function removeImage(index) {
+            uploadedPhotoUrls.splice(index, 1);
+            renderUploadedImages();
+        }
+
+        document.getElementById('propertyForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const alertBox = document.getElementById('alert-box');
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Adding...';
+
+            const propertyData = {
+                title: document.getElementById('title').value.trim(),
+                propertyType: document.getElementById('propertyType').value,
+                listingType: document.getElementById('listingType').value,
+                sizeSqft: document.getElementById('sizeSqft').value ? parseInt(document.getElementById('sizeSqft').value) : null,
+                facing: document.getElementById('facing').value || null,
+                bedrooms: document.getElementById('bedrooms').value ? parseInt(document.getElementById('bedrooms').value) : 0,
+                bathrooms: document.getElementById('bathrooms').value ? parseInt(document.getElementById('bathrooms').value) : 0,
+                price: document.getElementById('price').value ? parseInt(document.getElementById('price').value) : null,
+                location: document.getElementById('location').value.trim(),
+                description: document.getElementById('description').value.trim(),
+                photoUrls: uploadedPhotoUrls
+            };
+
+            const response = await apiCall('/properties', 'POST', propertyData);
+
+            if (response.success) {
+                alertBox.innerHTML = '<div class="alert" style="background:#e8f5e9;color:#2e7d32;border-radius:10px;"><i class="bi bi-check-circle"></i> Property added successfully!</div>';
+                setTimeout(() => window.location.href = 'http://localhost:8080/broker/my-properties.html', 1000);
+            } else {
+                alertBox.innerHTML = `<div class="alert" style="background:#ffebee;color:#c62828;border-radius:10px;">${response.message}</div>`;
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Add Property';
+            }
+        });
+    </script>
+</body>
+</html>

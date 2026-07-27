@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vivar Sites - Find Your Dream Property</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="http://localhost:8080/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <section class="hero-section">
+        <div class="container">
+            <h1>Your Dream Property<br>Awaits at <span>Vivar</span></h1>
+            <p>Discover the perfect flats, plots, and lands from verified brokers. Smart property search, simplified.</p>
+            <div>
+                <a href="http://localhost:8080/customer/browse.html" class="btn-hero">
+                    <i class="bi bi-search"></i> Explore Properties
+                </a>
+                <a href="http://localhost:8080/register.html" class="btn-hero-outline">
+                    <i class="bi bi-person-plus"></i> List as Broker
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="stats-bar">
+        <div class="container">
+            <div class="row" id="stats-row">
+                <div class="col-4 stat-item">
+                    <h3 id="stat-props">0+</h3>
+                    <p>Properties Listed</p>
+                </div>
+                <div class="col-4 stat-item">
+                    <h3 id="stat-brokers">100+</h3>
+                    <p>Trusted Brokers</p>
+                </div>
+                <div class="col-4 stat-item">
+                    <h3 id="stat-cities">50+</h3>
+                    <p>Cities Covered</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="py-5">
+        <div class="container">
+            <div class="section-title">
+                <h2>Why Choose Vivar?</h2>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-3 col-sm-6">
+                    <div class="feature-card">
+                        <div class="icon-circle">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <h5>Verified Listings</h5>
+                        <p>Every property is verified by our team for authenticity and accuracy.</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="feature-card">
+                        <div class="icon-circle">
+                            <i class="bi bi-geo-alt"></i>
+                        </div>
+                        <h5>Prime Locations</h5>
+                        <p>Find properties in the best locations across major cities.</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="feature-card">
+                        <div class="icon-circle">
+                            <i class="bi bi-cash-coin"></i>
+                        </div>
+                        <h5>Best Prices</h5>
+                        <p>Direct from brokers — no middlemen, no hidden charges.</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="feature-card">
+                        <div class="icon-circle">
+                            <i class="bi bi-chat-dots"></i>
+                        </div>
+                        <h5>Direct Contact</h5>
+                        <p>Contact brokers directly. No intermediary required.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5 bg-light">
+        <div class="container">
+            <div class="section-title">
+                <h2>Latest Properties</h2>
+            </div>
+            <div id="featured-properties" class="row g-4">
+                <div class="col-12 text-center py-5">
+                    <div class="spinner-border" style="color:var(--accent);" role="status"></div>
+                </div>
+            </div>
+            <div class="text-center mt-4">
+                <a href="http://localhost:8080/customer/browse.html" class="btn btn-primary btn-lg px-5">View All Properties</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section">
+        <div class="container">
+            <h2>Are You a Real Estate Broker?</h2>
+            <p>List your properties on Vivar and reach thousands of potential buyers.<br>Manage everything from one powerful dashboard.</p>
+            <a href="http://localhost:8080/register.html" class="btn-hero">
+                <i class="bi bi-speedometer2"></i> Get Started Free
+            </a>
+        </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="http://localhost:8080/js/api.js"></script>
+    <script src="http://localhost:8080/js/navbar.js"></script>
+    <script>
+        async function loadFeaturedProperties() {
+            const response = await apiCall('/properties/all');
+            const container = document.getElementById('featured-properties');
+
+            if (response.success && response.data && response.data.length > 0) {
+                const properties = response.data.slice(0, 8);
+                document.getElementById('stat-props').textContent = response.data.length + '+';
+                container.innerHTML = properties.map(p => `
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <div class="card property-card">
+                            <img src="${p.photos && p.photos.length > 0 ? p.photos[0].photoUrl : 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400&h=250&fit=crop'}"
+                                 class="card-img-top" alt="${p.title}" onerror="this.src='https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400&h=250&fit=crop'">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="property-badge">${getPropertyTypeLabel(p.propertyType)}</span>
+                                    <span class="property-price">${formatPrice(p.price)}</span>
+                                </div>
+                                <h6 class="card-title">${p.title}</h6>
+                                <p class="property-location mb-2"><i class="bi bi-geo-alt"></i> ${p.location || 'N/A'}</p>
+                                <div class="property-details">
+                                    <span><i class="bi bi-rulers"></i> ${p.sizeSqft || 'N/A'} sqft</span>
+                                    <span><i class="bi bi-door-open"></i> ${p.bedrooms || 0} BHK</span>
+                                </div>
+                                <a href="http://localhost:8080/customer/property-detail.html?id=${p.id}" class="btn btn-sm w-100 mt-3" style="background:var(--accent);color:#fff;border-radius:10px;font-weight:600;">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = `
+                    <div class="col-12">
+                        <div class="empty-state">
+                            <i class="bi bi-house-door"></i>
+                            <h4>No properties listed yet</h4>
+                            <p>Be the first to <a href="http://localhost:8080/register.html">list a property</a> on Vivar!</p>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        loadFeaturedProperties();
+    </script>
+</body>
+</html>

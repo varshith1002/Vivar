@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property Details - Vivar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div id="navbar"></div>
+    <div class="container py-4"><div id="property-content"><div class="text-center py-5"><div class="spinner-border" style="color:var(--accent);" role="status"></div></div></div></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/navbar.js"></script>
+    <script>
+        if (!isLoggedIn() || getUserRole() !== 'broker') window.location.href = '/login.html';
+        const propertyId = new URLSearchParams(window.location.search).get('id');
+
+        async function loadPropertyDetail() {
+            if (!propertyId) { window.location.href = '/broker/my-properties.html'; return; }
+            const response = await apiCall('/properties/' + propertyId);
+            const container = document.getElementById('property-content');
+
+            if (response.success && response.data) {
+                const p = response.data.property;
+                const photos = response.data.photos || [];
+                const likeCount = response.data.likeCount || 0;
+                let mainImage = photos.length > 0 ? photos[0].photoUrl : 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&h=400&fit=crop';
+                let thumbnails = photos.map((ph, i) => `<img src="${ph.photoUrl}" class="gallery-thumb ${i===0?'active':''}" onclick="changeImage(this,'${ph.photoUrl}')" alt="Photo ${i+1}">`).join('');
+
+                container.innerHTML = `
+                    <nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/broker/my-properties.html">My Properties</a></li><li class="breadcrumb-item active">${p.title}</li></ol></nav>
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="detail-section">
+                                <img id="mainImage" src="${mainImage}" class="gallery-img mb-3" alt="${p.title}">
+                                <div class="d-flex gap-2 mb-3">${thumbnails}</div>
+                                <h3 style="font-weight:800;">${p.title}</h3>
+                                <p class="text-muted"><i class="bi bi-geo-alt"></i> ${p.location || 'N/A'}</p>
+                                <div class="property-price mb-3" style="font-size:1.8rem;">${formatPrice(p.price)}</div>
+                                <p>${p.description || 'No description provided.'}</p>
+                                <h5 class="mt-4 mb-3">Property Details</h5>
+                                <div class="row">
+                                    ${[['Type', getPropertyTypeLabel(p.propertyType)], ['Size', (p.sizeSqft||'N/A')+' sqft'], ['Facing', p.facing||'N/A'], ['Bedrooms', p.bedrooms||0], ['Bathrooms', p.bathrooms||0], ['Listed', formatDate(p.createdAt)]].map(([l,v]) => `
+                                    <div class="col-6 col-md-4 mb-3"><div class="detail-row flex-column"><span class="detail-label">${l}</span><span class="detail-value">${v}</span></div></div>`).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="detail-section"><h4><i class="bi bi-graph-up"></i> Engagement</h4>
+                                <div class="d-flex justify-content-around py-3">
+                                    <div class="text-center"><div class="fs-3 fw-bold" style="color:var(--accent);" id="like-count">${likeCount}</div><small class="text-muted">Likes</small></div>
+                                    <div class="text-center"><div class="fs-3 fw-bold" style="color:var(--accent2);" id="view-count">0</div><small class="text-muted">Views</small></div>
+                                </div>
+                            </div>
+                            <div class="detail-section mt-3"><h4><i class="bi bi-heart"></i> People Who Liked</h4><div id="likes-list"><div class="text-center py-2"><div class="spinner-border spinner-border-sm" style="color:var(--accent);" role="status"></div></div></div></div>
+                            <div class="detail-section mt-3"><h4><i class="bi bi-eye"></i> Recent Visitors</h4><div id="views-list"><div class="text-center py-2"><div class="spinner-border spinner-border-sm" style="color:var(--accent);" role="status"></div></div></div></div>
+                            <div class="mt-3"><a href="/broker/my-properties.html" class="btn btn-outline-secondary w-100"><i class="bi bi-arrow-left"></i> Back to My Properties</a></div>
+                        </div>
+                    </div>`;
+            } else { container.innerHTML = '<div class="empty-state"><h4>Property not found</h4></div>'; }
+        }
+
+        function changeImage(thumb, src) { document.getElementById('mainImage').src = src; document.querySelectorAll('.gallery-thumb').forEach(t=>t.classList.remove('active')); thumb.classList.add('active'); }
+
+        async function loadLikesAndViews() {
+            const likesRes = await apiCall('/likes/property/' + propertyId);
+            const likesC = document.getElementById('likes-list');
+            if (likesRes.success && likesRes.data && likesRes.data.length > 0) {
+                likesC.innerHTML = likesRes.data.map(l => `<div class="d-flex align-items-center py-2 border-bottom"><i class="bi bi-person-circle me-2" style="color:var(--accent);"></i><div><strong>${l.userName}</strong><br><small class="text-muted">${l.userEmail}</small></div></div>`).join('');
+            } else { likesC.innerHTML = '<p class="text-muted text-center py-2">No likes yet</p>'; }
+
+            const viewsRes = await apiCall('/properties/' + propertyId + '/views');
+            const viewsC = document.getElementById('views-list');
+            if (viewsRes.success && viewsRes.data && viewsRes.data.length > 0) {
+                document.getElementById('view-count').textContent = viewsRes.data.length;
+                viewsC.innerHTML = viewsRes.data.slice(0,10).map(v => `<div class="d-flex align-items-center py-2 border-bottom"><i class="bi bi-person-circle me-2" style="color:var(--accent2);"></i><div><strong>${v.userName}</strong><br><small class="text-muted">${formatDate(v.viewedAt)}</small></div></div>`).join('');
+            } else { viewsC.innerHTML = '<p class="text-muted text-center py-2">No views yet</p>'; }
+        }
+
+        loadPropertyDetail().then(() => loadLikesAndViews());
+    </script>
+</body>
+</html>
